@@ -16,7 +16,7 @@ class CNR2d(nn.Module):
         layers = []
         layers += [Conv2d(nch_in, nch_out, kernel_size=kernel_size, stride=stride, padding=padding, bias=bias)]
 
-        if norm != []:
+        if norm not in ([], None, 'none'):
             layers += [Norm2d(nch_out, norm)]
 
         if relu != []:
@@ -44,7 +44,7 @@ class DECNR2d(nn.Module):
         layers = []
         layers += [Deconv2d(nch_in, nch_out, kernel_size=kernel_size, stride=stride, padding=padding, output_padding=output_padding, bias=bias)]
 
-        if norm != []:
+        if norm not in ([], None, 'none'):
             layers += [Norm2d(nch_out, norm)]
 
         if relu != []:
@@ -100,7 +100,7 @@ class CNR1d(nn.Module):
         layers = []
         layers += [nn.Linear(nch_in, nch_out, bias=bias)]
 
-        if norm != []:
+        if norm not in ([], None, 'none'):
             layers += [Norm2d(nch_out, norm)]
 
         if relu != []:
@@ -155,6 +155,8 @@ class Norm2d(nn.Module):
             self.norm = nn.BatchNorm2d(nch)
         elif norm_mode == 'inorm':
             self.norm = nn.InstanceNorm2d(nch)
+        else:
+            self.norm = nn.Identity()
 
     def forward(self, x):
         return self.norm(x)

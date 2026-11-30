@@ -212,7 +212,8 @@ class Train:
         else:
             netG = UNet(nch_in, nch_out, nch_ker, norm)
 
-        netG = init_net(netG, init_type='normal', init_gain=0.02, gpu_ids=gpu_ids)
+        init_type = 'kaiming' if norm == 'none' else 'normal'
+        netG = init_net(netG, init_type=init_type, init_gain=0.02, gpu_ids=gpu_ids)
         netG.to(device)
 
         ## setup optimization & mixed precision

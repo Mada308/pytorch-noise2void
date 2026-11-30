@@ -215,6 +215,7 @@ class Train:
         init_type = 'xavier' if norm == 'none' else 'normal'
         init_gain = 1.0 if norm == 'none' else 0.02
         netG = init_net(netG, init_type=init_type, init_gain=init_gain, gpu_ids=gpu_ids)
+        netG.to(device)
 
         ## setup optimization & mixed precision
         optimG = torch.optim.Adam(netG.parameters(), lr=lr_G, betas=(self.beta1, 0.999))
@@ -225,6 +226,16 @@ class Train:
         best_psnr = -1.0
         if train_continue == 'on':
             netG, optimG, st_epoch, best_psnr = self.load(dir_chck, netG, optimG, mode=mode)
+
+        for param_group in optimG.param_groups:
+            param_group['initial_lr'] = lr_G
+
+        schedulerG = torch.optim.lr_scheduler.CosineAnnealingLR(
+            optimG,
+            T_max=num_epoch,
+            eta_min=1e-5,
+            last_epoch=st_epoch - 1
+        )
 
         ## setup tensorboard & csv log
         writer_train = SummaryWriter(log_dir=dir_log_train)
@@ -262,6 +273,7 @@ class Train:
                 scaler.update()
 
                 loss_G_train.append(loss_G.item())
+        
 
                 if batch % 20 == 0 or batch == num_batch_train:
                     print('TRAIN: EPOCH %04d/%04d: BATCH %04d/%04d: LOSS: %.6f'
@@ -279,7 +291,7 @@ class Train:
                 psnr_list, ssim_list = [], []
                 noisy_psnr_list, noisy_ssim_list = [], []
 
-                with torch.no_grad():
+                with torch.no_grad(): 
                     for i, data in enumerate(loader_val):
                         inp = data['input'].to(device)
                         gt_np = data['label'][0].numpy()
@@ -340,7 +352,8 @@ class Train:
                     'epoch': epoch,
                     'best_psnr': best_psnr
                 }, os.path.join(dir_chck, 'model_latest.pth'))
-
+            schedulerG.step()
+            print(f"LR aggiornato: {optimG.param_groups[0]['lr']:.6f}")
         writer_train.close()
         writer_val.close()
 

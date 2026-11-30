@@ -212,9 +212,9 @@ class Train:
         else:
             netG = UNet(nch_in, nch_out, nch_ker, norm)
 
-        init_type = 'kaiming' if norm == 'none' else 'normal'
-        netG = init_net(netG, init_type=init_type, init_gain=0.02, gpu_ids=gpu_ids)
-        netG.to(device)
+        init_type = 'xavier' if norm == 'none' else 'normal'
+        init_gain = 1.0 if norm == 'none' else 0.02
+        netG = init_net(netG, init_type=init_type, init_gain=init_gain, gpu_ids=gpu_ids)
 
         ## setup optimization & mixed precision
         optimG = torch.optim.Adam(netG.parameters(), lr=lr_G, betas=(self.beta1, 0.999))
